@@ -103,17 +103,21 @@ export function loadConfig(env: AppEnv): ConfigResult {
 }
 
 function build(env: AppEnv): AppConfig {
+  // The two names are similar enough to be confused for each other, and one is
+  // a secret while the other is public, so the failure says which is which.
   const ticketSeed = requireKeyMaterial(
     env,
     "TICKET_SEED_B64",
     ED25519_SEED_LEN,
-    "base64 of the raw 32-byte Ed25519 seed",
+    "base64 of the raw 32-byte Ed25519 seed - the private key, stored as a Secret, " +
+      "not the public TICKET_PUBLIC_SPKI_B64. Generate one with: node scripts/keygen.mjs new",
   );
   const stateKey = requireKeyMaterial(
     env,
     "STATE_KEY_B64",
     STATE_KEY_LEN,
-    "base64 of a 32-byte AES-256-GCM key",
+    "base64 of a 32-byte AES-256-GCM key, stored as a Secret. " +
+      "Generate one with: node scripts/keygen.mjs new",
   );
 
   const publicBaseUrl = readString(env.PUBLIC_BASE_URL, "").trim().replace(/\/+$/, "");
