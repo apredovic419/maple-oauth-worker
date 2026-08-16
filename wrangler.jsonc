@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "maple-oauthd-worker",
+  "name": "maple-oauth-worker",
   "main": "src/index.ts",
   "compatibility_date": "2026-08-01",
 
@@ -67,7 +67,7 @@
 
   "env": {
     "staging": {
-      "name": "maple-oauthd-worker-staging",
+      "name": "maple-oauth-worker-staging",
       "workers_dev": true,
       "observability": { "enabled": true, "head_sampling_rate": 1 },
       "durable_objects": {
