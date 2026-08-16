@@ -1,0 +1,71 @@
+{
+  "comment": "Cross-language interop vectors for the login-ticket format. Fixed seed, TEST ONLY — never use these keys in production. Ticket sig = Ed25519 over raw payload JSON bytes; ticket = b64url_nopad(payload).b64url_nopad(sig). Kept byte-identical between the mint (Rust) and the verifier (Java) so the two can never drift on encoding.",
+  "ed25519": {
+    "public_raw_b64": "sRPSqlI1sckys3R3LToc97UgMsYaX/KzwVSSqzuksQo=",
+    "public_spki_b64": "MCowBQYDK2VwAyEAsRPSqlI1sckys3R3LToc97UgMsYaX/KzwVSSqzuksQo=",
+    "seed_b64": "L9MPLNqsHLPl8s14tFMlNeKLXBZbsD5xfYS8fO+IHcQ=",
+    "vectors": [
+      {
+        "expect": "valid",
+        "name": "valid_oauth",
+        "payload": "{\"v\":1,\"iss\":\"maple-oauthd\",\"aud\":\"gameserver\",\"typ\":\"oauth\",\"prv\":\"github\",\"sub\":\"1234567\",\"nam\":\"octocat\",\"jti\":\"test-jti-00001\",\"iat\":1754500000,\"exp\":4102444800}",
+        "ticket": "eyJ2IjoxLCJpc3MiOiJtYXBsZS1vYXV0aGQiLCJhdWQiOiJnYW1lc2VydmVyIiwidHlwIjoib2F1dGgiLCJwcnYiOiJnaXRodWIiLCJzdWIiOiIxMjM0NTY3IiwibmFtIjoib2N0b2NhdCIsImp0aSI6InRlc3QtanRpLTAwMDAxIiwiaWF0IjoxNzU0NTAwMDAwLCJleHAiOjQxMDI0NDQ4MDB9.C00CLSTohn_-lCfy8roJ5yHQbvCshjGv1cCJ6VUpXb08esKfpe20Vnlj1vIfsp2arI5_22F_qdII0CtDqPeJBw"
+      },
+      {
+        "expect": "valid",
+        "name": "valid_acct",
+        "payload": "{\"v\":1,\"iss\":\"maple-oauthd\",\"aud\":\"gameserver\",\"typ\":\"acct\",\"acc\":\"testuser\",\"jti\":\"test-jti-00002\",\"iat\":1754500000,\"exp\":4102444800}",
+        "ticket": "eyJ2IjoxLCJpc3MiOiJtYXBsZS1vYXV0aGQiLCJhdWQiOiJnYW1lc2VydmVyIiwidHlwIjoiYWNjdCIsImFjYyI6InRlc3R1c2VyIiwianRpIjoidGVzdC1qdGktMDAwMDIiLCJpYXQiOjE3NTQ1MDAwMDAsImV4cCI6NDEwMjQ0NDgwMH0.mHH-h9PJOO7WzgXQvCbIf_YFv6VKhDZb4qONApQWFpyi49sdAkC2Y9M2Zr8zyxYnzI-du3YQ0NhVesqbIuo6Bw"
+      },
+      {
+        "expect": "expired",
+        "name": "expired",
+        "payload": "{\"v\":1,\"iss\":\"maple-oauthd\",\"aud\":\"gameserver\",\"typ\":\"oauth\",\"prv\":\"github\",\"sub\":\"1234567\",\"nam\":\"octocat\",\"jti\":\"test-jti-00003\",\"iat\":1754500000,\"exp\":1754500060}",
+        "ticket": "eyJ2IjoxLCJpc3MiOiJtYXBsZS1vYXV0aGQiLCJhdWQiOiJnYW1lc2VydmVyIiwidHlwIjoib2F1dGgiLCJwcnYiOiJnaXRodWIiLCJzdWIiOiIxMjM0NTY3IiwibmFtIjoib2N0b2NhdCIsImp0aSI6InRlc3QtanRpLTAwMDAzIiwiaWF0IjoxNzU0NTAwMDAwLCJleHAiOjE3NTQ1MDAwNjB9._nKpRsdLCYGYe8rN3_ehpCUZnbLcX8unIK8R3MXS3sqv4PRb5FARObRTT23FOl21BMLEA9qYyS36LMzMXnOgCQ"
+      },
+      {
+        "expect": "wrong_aud",
+        "name": "wrong_aud",
+        "payload": "{\"v\":1,\"iss\":\"maple-oauthd\",\"aud\":\"gameserver:other\",\"typ\":\"oauth\",\"prv\":\"github\",\"sub\":\"1234567\",\"nam\":\"octocat\",\"jti\":\"test-jti-00004\",\"iat\":1754500000,\"exp\":4102444800}",
+        "ticket": "eyJ2IjoxLCJpc3MiOiJtYXBsZS1vYXV0aGQiLCJhdWQiOiJnYW1lc2VydmVyOm90aGVyIiwidHlwIjoib2F1dGgiLCJwcnYiOiJnaXRodWIiLCJzdWIiOiIxMjM0NTY3IiwibmFtIjoib2N0b2NhdCIsImp0aSI6InRlc3QtanRpLTAwMDA0IiwiaWF0IjoxNzU0NTAwMDAwLCJleHAiOjQxMDI0NDQ4MDB9.S2SmRj5Ywy6ImuytG27qBm4KeKXTx-92gGgwk5BHQE_M2jGYeYpwQ1aAiHvQrobiHedNb2-2x4npNfBF911tDw"
+      },
+      {
+        "expect": "bad_sig",
+        "name": "bad_sig",
+        "payload": "{\"v\":1,\"iss\":\"maple-oauthd\",\"aud\":\"gameserver\",\"typ\":\"oauth\",\"prv\":\"github\",\"sub\":\"1234567\",\"nam\":\"octocat\",\"jti\":\"test-jti-00001\",\"iat\":1754500000,\"exp\":4102444800}",
+        "ticket": "eyJ2IjoxLCJpc3MiOiJtYXBsZS1vYXV0aGQiLCJhdWQiOiJnYW1lc2VydmVyIiwidHlwIjoib2F1dGgiLCJwcnYiOiJnaXRodWIiLCJzdWIiOiIxMjM0NTY3IiwibmFtIjoib2N0b2NhdCIsImp0aSI6InRlc3QtanRpLTAwMDAxIiwiaWF0IjoxNzU0NTAwMDAwLCJleHAiOjQxMDI0NDQ4MDB9.9E0CLSTohn_-lCfy8roJ5yHQbvCshjGv1cCJ6VUpXb08esKfpe20Vnlj1vIfsp2arI5_22F_qdII0CtDqPeJBw"
+      }
+    ]
+  },
+  "jwt_hs256": {
+    "audience": "maple-oauthd",
+    "issuer": "maplez-web",
+    "secret_b64": "cxIBWqDkyxf2X/D4rq6IRR/0OD0+HVWBXVwxNPIU7Kg=",
+    "vectors": [
+      {
+        "claims": "{\"iss\":\"maplez-web\",\"aud\":\"maple-oauthd\",\"sub\":\"testuser\",\"iat\":1754500000,\"exp\":4102444800}",
+        "expect": "valid",
+        "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYXBsZXotd2ViIiwiYXVkIjoibWFwbGUtb2F1dGhkIiwic3ViIjoidGVzdHVzZXIiLCJpYXQiOjE3NTQ1MDAwMDAsImV4cCI6NDEwMjQ0NDgwMH0.f2unMweE_g89zcJsdyRlp_hBGe4ItTrrtkr08Spw_Rs",
+        "name": "valid"
+      },
+      {
+        "claims": "{\"iss\":\"maplez-web\",\"aud\":\"maple-oauthd\",\"sub\":\"testuser\",\"iat\":1754500000,\"exp\":1754500060}",
+        "expect": "expired",
+        "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYXBsZXotd2ViIiwiYXVkIjoibWFwbGUtb2F1dGhkIiwic3ViIjoidGVzdHVzZXIiLCJpYXQiOjE3NTQ1MDAwMDAsImV4cCI6MTc1NDUwMDA2MH0.g65BIXHnzVepIkhIP51tfkRe9Y62OHHWinCNeSLIUqA",
+        "name": "expired"
+      },
+      {
+        "claims": "{\"iss\":\"maplez-web\",\"aud\":\"other\",\"sub\":\"testuser\",\"iat\":1754500000,\"exp\":4102444800}",
+        "expect": "wrong_aud",
+        "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYXBsZXotd2ViIiwiYXVkIjoib3RoZXIiLCJzdWIiOiJ0ZXN0dXNlciIsImlhdCI6MTc1NDUwMDAwMCwiZXhwIjo0MTAyNDQ0ODAwfQ.UDHo5kNPtLzHtLYvoVNX86ekZpxFhhqaZs-MJv-8u-E",
+        "name": "wrong_aud"
+      },
+      {
+        "claims": "{\"iss\":\"maplez-web\",\"aud\":\"maple-oauthd\",\"sub\":\"testuser\",\"iat\":1754500000,\"exp\":4102444800}",
+        "expect": "bad_sig",
+        "jwt": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJtYXBsZXotd2ViIiwiYXVkIjoibWFwbGUtb2F1dGhkIiwic3ViIjoidGVzdHVzZXIiLCJpYXQiOjE3NTQ1MDAwMDAsImV4cCI6NDEwMjQ0NDgwMH0.f2unMweE_g89zcJsdyRlp_hBGe4ItTrrtkr08Spw_RA",
+        "name": "bad_sig"
+      }
+    ]
+  }
+}

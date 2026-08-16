@@ -1,0 +1,29 @@
+# Local development configuration. Copy to `.dev.vars` (gitignored) and fill in.
+#
+# Generate the two keys with:
+#   node scripts/keygen.mjs new
+#
+# `.dev.vars` overrides values from wrangler.jsonc for `wrangler dev` only. It is
+# never uploaded; production secrets go in with `wrangler secret put`.
+
+# Development is the only environment where the mock provider is allowed.
+ENVIRONMENT=development
+PUBLIC_BASE_URL=http://localhost:8787
+
+# The mock provider completes a whole flow without leaving the Worker, so
+# `wrangler dev` needs no OAuth application and no network.
+PROVIDERS={"mock":{"kind":"mock","display_name":"Mock"}}
+
+TICKET_SEED_B64=
+STATE_KEY_B64=
+
+# Optional: the Worker refuses to serve if this disagrees with the seed above.
+TICKET_PUBLIC_SPKI_B64=
+
+# Optional: enables POST /jwt/exchange. Absent, that endpoint answers 404.
+# WEB_JWT_HS256_SECRET=
+# WEB_JWT_ISSUER=web-backend
+
+# Real providers need their client secret under the binding named by
+# `secret_binding`, defaulting to <ID>_CLIENT_SECRET:
+# GITHUB_CLIENT_SECRET=

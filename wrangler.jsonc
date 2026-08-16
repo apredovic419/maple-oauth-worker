@@ -1,0 +1,98 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "maple-oauthd-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+
+  // A fresh deploy is reachable immediately on <name>.<subdomain>.workers.dev.
+  // Point a custom domain at it once the provider callback URLs are registered.
+  "workers_dev": true,
+  "upload_source_maps": true,
+
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+  },
+
+  // One object per authorization. SQLite-backed so the state survives eviction,
+  // restarts and redeploys. See docs/security-model.md for why this cannot be KV.
+  "durable_objects": {
+    "bindings": [{ "name": "OAUTH_SESSIONS", "class_name": "OAuthSession" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["OAuthSession"] }],
+
+  // Abuse damping only. These counters are per Cloudflare location and
+  // eventually consistent; nothing about authorization depends on them.
+  "ratelimits": [
+    { "name": "RL_SESSION", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+    { "name": "RL_TICKET", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_JWT", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } },
+  ],
+
+  // Non-secret, versioned configuration. Every value here is also settable from
+  // the dashboard as plain text — the config loader accepts both JSON values and
+  // JSON-in-a-string. Secrets never appear in this file; see docs/deployment.md.
+  "vars": {
+    "ENVIRONMENT": "production",
+
+    // Exact public origin of this Worker, no trailing slash. Left empty, the
+    // redirect URI is derived from the incoming request origin, which is enough
+    // to try the service out but should be pinned before registering it with a
+    // provider.
+    "PUBLIC_BASE_URL": "",
+
+    "TICKET_AUDIENCE": "gameserver",
+    "TICKET_TTL_SECS": 60,
+
+    // base64 of the 44-byte Ed25519 SPKI the game server pins. When set, the
+    // Worker refuses to serve unless the key it holds derives to exactly this.
+    "TICKET_PUBLIC_SPKI_B64": "",
+
+    "SESSION_TTL_SECS": 300,
+    "PROVIDER_DEADLINE_SECS": 20,
+    "PROVIDER_TIMEOUT_SECS": 15,
+    "POLL_INTERVAL_MS": 1500,
+    "MAX_BODY_BYTES": 16384,
+
+    // Exact origins, no wildcards, no prefixes. Empty means no browser origin is
+    // granted CORS access — native clients send no Origin and are unaffected.
+    "ALLOWED_ORIGINS": [],
+
+    // Enabled providers, in display order. Deny by default: an empty object is a
+    // valid deployment that simply offers no third-party login.
+    "PROVIDERS": {},
+
+    "WEB_JWT_ISSUER": "",
+  },
+
+  "env": {
+    "staging": {
+      "name": "maple-oauthd-worker-staging",
+      "workers_dev": true,
+      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      "durable_objects": {
+        "bindings": [{ "name": "OAUTH_SESSIONS", "class_name": "OAuthSession" }],
+      },
+      "ratelimits": [
+        { "name": "RL_SESSION", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+        { "name": "RL_TICKET", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
+        { "name": "RL_JWT", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } },
+      ],
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "PUBLIC_BASE_URL": "",
+        "TICKET_AUDIENCE": "gameserver:staging",
+        "TICKET_TTL_SECS": 60,
+        "TICKET_PUBLIC_SPKI_B64": "",
+        "SESSION_TTL_SECS": 300,
+        "PROVIDER_DEADLINE_SECS": 20,
+        "PROVIDER_TIMEOUT_SECS": 15,
+        "POLL_INTERVAL_MS": 1500,
+        "MAX_BODY_BYTES": 16384,
+        "ALLOWED_ORIGINS": [],
+        "PROVIDERS": {},
+        "WEB_JWT_ISSUER": "",
+      },
+    },
+  },
+}

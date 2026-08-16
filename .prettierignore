@@ -1,0 +1,7 @@
+node_modules
+.wrangler
+dist
+coverage
+worker-configuration.d.ts
+package-lock.json
+test/fixtures/interop_vectors.json

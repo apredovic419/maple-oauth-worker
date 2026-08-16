@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Format
+        run: npm run format:check
+
+      - name: Lint
+        run: npm run lint
+
+      # Regenerated rather than trusted: a `wrangler.jsonc` change that was never
+      # reflected in the committed types would otherwise typecheck against a
+      # stale Env.
+      - name: Generate binding types
+        run: npm run types
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Includes the byte-for-byte interoperability vectors. A failure here is a
+      # protocol change, not a flaky test.
+      - name: Test
+        run: npm test
+
+      - name: Build (dry-run deploy)
+        run: npx wrangler deploy --dry-run
+
+      - name: Build (dry-run deploy, staging)
+        run: npx wrangler deploy --dry-run --env staging
