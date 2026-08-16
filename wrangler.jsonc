@@ -9,21 +9,6 @@
   "workers_dev": true,
   "upload_source_maps": true,
 
-  // Configuration set in the dashboard survives a deploy.
-  //
-  // Without this, every `wrangler deploy` — including the one Workers Builds
-  // runs on each push — replaces the whole variable set with the defaults
-  // below, silently wiping an operator's configuration. Secrets are never
-  // touched either way; only `wrangler secret delete` removes those.
-  //
-  // The trade-off is deliberate for a repository meant to be deployed by
-  // others: the defaults here stay generic, and a deployment's own hostnames,
-  // client ids and audience live with the deployment rather than in the
-  // published config. If you would rather have configuration reviewed and
-  // versioned alongside the code, set this to false and put the real values in
-  // `vars` below.
-  "keep_vars": true,
-
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,
@@ -44,40 +29,26 @@
     { "name": "RL_JWT", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } },
   ],
 
-  // Non-secret, versioned configuration. Every value here is also settable from
-  // the dashboard as plain text — the config loader accepts both JSON values and
-  // JSON-in-a-string. Secrets never appear in this file; see docs/deployment.md.
+  // Timing and limits only — values that are the same for everyone who runs this
+  // and are safe to publish.
+  //
+  // Everything that describes a *particular* deployment is deliberately absent:
+  // its hostname, its ticket audience, its provider client ids, its allowed
+  // origins, its public key. Those are not secrets, but they are one operator's
+  // infrastructure, and a repository others deploy from should not carry them —
+  // a fork would inherit them silently. They are supplied out of band instead;
+  // see `deployment.example.json` and docs/deployment.md.
+  //
+  // Naming one of them here as well would also break it: a var and a secret
+  // cannot share a name.
   "vars": {
     "ENVIRONMENT": "production",
-
-    // Exact public origin of this Worker, no trailing slash. Left empty, the
-    // redirect URI is derived from the incoming request origin, which is enough
-    // to try the service out but should be pinned before registering it with a
-    // provider.
-    "PUBLIC_BASE_URL": "",
-
-    "TICKET_AUDIENCE": "gameserver",
     "TICKET_TTL_SECS": 60,
-
-    // base64 of the 44-byte Ed25519 SPKI the game server pins. When set, the
-    // Worker refuses to serve unless the key it holds derives to exactly this.
-    "TICKET_PUBLIC_SPKI_B64": "",
-
     "SESSION_TTL_SECS": 300,
     "PROVIDER_DEADLINE_SECS": 20,
     "PROVIDER_TIMEOUT_SECS": 15,
     "POLL_INTERVAL_MS": 1500,
     "MAX_BODY_BYTES": 16384,
-
-    // Exact origins, no wildcards, no prefixes. Empty means no browser origin is
-    // granted CORS access — native clients send no Origin and are unaffected.
-    "ALLOWED_ORIGINS": [],
-
-    // Enabled providers, in display order. Deny by default: an empty object is a
-    // valid deployment that simply offers no third-party login.
-    "PROVIDERS": {},
-
-    "WEB_JWT_ISSUER": "",
   },
 
   "env": {
@@ -93,20 +64,18 @@
         { "name": "RL_TICKET", "namespace_id": "1002", "simple": { "limit": 120, "period": 60 } },
         { "name": "RL_JWT", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } },
       ],
+      // Staging needs its own OAuth applications, its own keys and its own ticket
+      // audience — sharing any of those is what lets a staging ticket work
+      // against production. Supply them with
+      // `wrangler secret bulk deployment.staging.json --env staging`.
       "vars": {
         "ENVIRONMENT": "staging",
-        "PUBLIC_BASE_URL": "",
-        "TICKET_AUDIENCE": "gameserver:staging",
         "TICKET_TTL_SECS": 60,
-        "TICKET_PUBLIC_SPKI_B64": "",
         "SESSION_TTL_SECS": 300,
         "PROVIDER_DEADLINE_SECS": 20,
         "PROVIDER_TIMEOUT_SECS": 15,
         "POLL_INTERVAL_MS": 1500,
         "MAX_BODY_BYTES": 16384,
-        "ALLOWED_ORIGINS": [],
-        "PROVIDERS": {},
-        "WEB_JWT_ISSUER": "",
       },
     },
   },

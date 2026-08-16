@@ -1,0 +1,15 @@
+{
+  "TICKET_SEED_B64": "",
+  "STATE_KEY_B64": "",
+
+  "PUBLIC_BASE_URL": "https://auth.example.org",
+  "TICKET_AUDIENCE": "gameserver",
+  "TICKET_PUBLIC_SPKI_B64": "",
+  "ALLOWED_ORIGINS": "[\"https://play.example\"]",
+
+  "PROVIDERS": "{\"github\":{\"kind\":\"github\",\"display_name\":\"GitHub\",\"client_id\":\"\"}}",
+  "GITHUB_CLIENT_SECRET": "",
+
+  "WEB_JWT_ISSUER": "",
+  "WEB_JWT_HS256_SECRET": ""
+}

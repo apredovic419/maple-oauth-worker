@@ -61,43 +61,68 @@ curl https://<your-worker>.workers.dev/healthz          # -> ok
 curl https://<your-worker>.workers.dev/oauth/providers  # -> 503 not_configured, for now
 ```
 
-## 3. Set the secrets
+## 3. Describe your deployment
+
+Everything specific to _your_ deployment lives in one gitignored file, applied
+with one command. Nothing about it is in the repository — not the secrets, and
+not the hostnames, client ids or audience either. A fork of this repository
+deploys with generic defaults and nothing of yours baked in.
 
 ```bash
-npx wrangler secret put TICKET_SEED_B64
-npx wrangler secret put STATE_KEY_B64
+cp deployment.example.json deployment.json
 ```
 
-Or in the dashboard under **Settings → Variables and Secrets**, adding each as a
-_Secret_ rather than a plaintext variable.
+Fill it in:
 
-`/oauth/providers` should now answer `{"providers":[]}` — configured, and
-offering nothing yet.
+| Key                                      | What it is                                                                                                                                                                                             |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `TICKET_SEED_B64`                        | Ed25519 private key, from step 1. **Secret.**                                                                                                                                                          |
+| `STATE_KEY_B64`                          | AES-256-GCM key that seals OAuth `state`, from step 1. **Secret.**                                                                                                                                     |
+| `PUBLIC_BASE_URL`                        | Exact public origin, no trailing slash and no path. The redirect URI handed to providers is `{PUBLIC_BASE_URL}/oauth/callback/{provider}`, which must match the provider's registration byte for byte. |
+| `TICKET_AUDIENCE`                        | Must equal the game server's expected audience. Give each environment its own value — this is what stops a staging ticket working against production.                                                  |
+| `TICKET_PUBLIC_SPKI_B64`                 | The public key from step 1. Optional; when set, the Worker refuses to serve unless its private key derives to exactly this.                                                                            |
+| `ALLOWED_ORIGINS`                        | JSON array of exact browser origins, as a string. Empty grants no browser access; native clients send no `Origin` and are unaffected.                                                                  |
+| `PROVIDERS`                              | JSON object of enabled providers, as a string. Key order is display order. See step 4.                                                                                                                 |
+| `<ID>_CLIENT_SECRET`                     | One per enabled provider. **Secret.**                                                                                                                                                                  |
+| `WEB_JWT_ISSUER`, `WEB_JWT_HS256_SECRET` | Optional; see below.                                                                                                                                                                                   |
+
+Then apply it:
+
+```bash
+npm run config:push       # wrangler secret bulk deployment.json
+```
+
+Everything is stored as a Worker Secret. That is what makes this robust: **a
+deploy never overwrites a secret**, so pushing code cannot wipe your
+configuration. (Plain-text variables do not have that property — `wrangler
+deploy` replaces the whole variable set with what the config file declares,
+which is why nothing deployment-specific is declared there.) Only
+`wrangler secret delete` removes one; a key set to `null` in the file deletes it,
+and keys absent from the file are left alone.
+
+Keep `deployment.json` wherever you keep credentials. It is gitignored, and it is
+the whole configuration of your deployment in one place — worth being able to
+restore.
+
+`/oauth/providers` should now answer instead of `503`.
 
 ## 4. Configure a provider
 
-Provider _structure_ is a var; provider _secrets_ are secrets. Set `PROVIDERS` to
-a JSON object keyed by provider id. **Key order is display order.**
-
-Values can be set as JSON or as text containing JSON — the dashboard only offers
-text, and the config loader accepts both.
+Provider structure goes in the `PROVIDERS` value of `deployment.json`, as a JSON
+object keyed by provider id. **Key order is display order.**
 
 ### GitHub
 
 Register an OAuth App with the callback URL
-`https://<your-worker>/oauth/callback/github`, exactly. GitHub matches the
-redirect URI it is given against that registration, so it has to agree
-character for character.
+`{PUBLIC_BASE_URL}/oauth/callback/github`, exactly. GitHub matches the redirect
+URI it is given against that registration, so it has to agree character for
+character.
 
 ```json
-{
-  "github": { "kind": "github", "display_name": "GitHub", "client_id": "Iv1.abc123" }
-}
+{ "github": { "kind": "github", "display_name": "GitHub", "client_id": "Iv1.abc123" } }
 ```
 
-```bash
-npx wrangler secret put GITHUB_CLIENT_SECRET
-```
+with `GITHUB_CLIENT_SECRET` alongside it in the same file.
 
 No scope is requested — not even `user:email`. The token-bearing `GET /user` call
 still returns `id` and `login`, which is everything a ticket needs.
@@ -134,22 +159,19 @@ than either. Narrow it to `basic` or `body` only if a provider objects.
 
 `secret_binding` defaults to `<ID>_CLIENT_SECRET`.
 
-## 5. Pin the rest of the configuration
+## 5. What stays in the repository
 
-Before pointing real players at it, set these as vars:
+`wrangler.jsonc` carries only values that are the same for everyone who runs
+this — ticket and session TTLs, the provider deadline and timeout, the poll
+interval, the body limit — plus the bindings and the Durable Object migration.
+Change those through a pull request; they deploy with the code and roll back with
+it.
 
-| Var                      | Why                                                                                                                                                                                                       |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PUBLIC_BASE_URL`        | The exact public origin, e.g. `https://auth.example.org`. Left empty, the redirect URI is derived from the incoming request — fine for a first look, wrong once a provider has a registered callback URL. |
-| `TICKET_AUDIENCE`        | Must equal the game server's expected audience. Give each environment its own value (`gameserver:staging`) — this is what stops a staging ticket from working against production.                         |
-| `TICKET_PUBLIC_SPKI_B64` | The public key from step 1. When set, the Worker refuses to serve unless its private key matches, turning a silent total login outage into a loud startup failure.                                        |
-| `ALLOWED_ORIGINS`        | JSON array of exact browser origins, e.g. `["https://play.example"]`. Empty means no browser origin is granted CORS access; native clients send no `Origin` and are unaffected.                           |
-
-`ALLOWED_ORIGINS` deserves care, because getting it wrong fails quietly: the
-browser reports a CORS error in its console while the Worker logs a perfectly
-ordinary `200`. Enumerate every origin that actually calls this service,
-including development origins with their port numbers, before switching a browser
-client over.
+`ALLOWED_ORIGINS` deserves particular care, wherever you set it, because getting
+it wrong fails quietly: the browser reports a CORS error in its console while the
+Worker logs a perfectly ordinary `200`. Enumerate every origin that actually
+calls this service, including development origins with their port numbers, before
+switching a browser client over.
 
 ## 6. Verify
 
@@ -169,7 +191,7 @@ reporting.
 
 ```bash
 npx wrangler deploy --env staging
-npx wrangler secret put TICKET_SEED_B64 --env staging
+npx wrangler secret bulk deployment.staging.json --env staging
 ```
 
 Give staging its own OAuth application, its own keys and its own
@@ -181,12 +203,9 @@ sharing one registered callback URL, which forces the two to share a hostname.
 If a web backend already authenticates players and you want them to land in the
 game without a second login, set:
 
-```bash
-npx wrangler secret put WEB_JWT_HS256_SECRET   # base64, at least 32 bytes
-```
-
-and the `WEB_JWT_ISSUER` var. Both are required together — a secret without an
-issuer is refused at startup.
+`WEB_JWT_HS256_SECRET` (base64, at least 32 bytes) and `WEB_JWT_ISSUER` in
+`deployment.json`. Both are required together — a secret without an issuer is
+refused at startup.
 
 Understand what this hands out: the secret is symmetric, so **anyone holding it
 can mint a login for any account**. Keep it between the web backend and this

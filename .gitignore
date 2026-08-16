@@ -5,6 +5,9 @@ coverage/
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+deployment.json
+deployment.*.json
+!deployment.example.json
 *.log
 .DS_Store
 .idea/
