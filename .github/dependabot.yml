@@ -6,8 +6,17 @@ updates:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
+      # Routine updates travel together; a major arrives on its own.
+      #
+      # Grouping majors in here means one toolchain that is not ready yet — a
+      # TypeScript or ESLint that the linter's peer range has not caught up to —
+      # blocks every safe patch in the same pull request, and there is no way to
+      # take the safe half.
       dev-dependencies:
         dependency-type: development
+        update-types:
+          - minor
+          - patch
 
   - package-ecosystem: github-actions
     directory: /
