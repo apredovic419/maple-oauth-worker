@@ -57,3 +57,28 @@ export function readSecret(env: AppEnv, name: string): string | undefined {
   const trimmed = raw.trim();
   return trimmed.length > 0 ? trimmed : undefined;
 }
+
+/**
+ * What the runtime actually has under this name, phrased for a failure message.
+ *
+ * "Missing" and "present but not a string" send an operator looking in opposite
+ * directions — one is a value that was never added, the other is a binding of
+ * the wrong kind — and a message that cannot tell them apart costs a round trip
+ * every time. The Secrets Store case is called out by name because its binding
+ * hands back an object with an async `get()`, so a correctly-stored secret bound
+ * the wrong way is indistinguishable from an absent one at a glance.
+ */
+export function describeBinding(env: AppEnv, name: string): string {
+  const raw = env[name];
+  if (raw === undefined || raw === null) return "not set";
+  if (typeof raw === "string") {
+    return raw.trim().length === 0 ? "set to an empty value" : "set";
+  }
+  if (typeof raw === "object" && typeof (raw as { get?: unknown }).get === "function") {
+    return (
+      "bound from Secrets Store, which this Worker does not read; " +
+      "remove that binding and add the value as a plain Secret instead"
+    );
+  }
+  return `bound as a ${typeof raw}, not as a Secret`;
+}

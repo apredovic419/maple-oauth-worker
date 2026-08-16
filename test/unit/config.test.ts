@@ -39,6 +39,23 @@ describe("configuration", () => {
     if (!missingState.ok) expect(missingState.error.code).toBe("missing_secret");
   });
 
+  it("says what a binding actually is, not just that it is missing", () => {
+    // "absent" and "present but the wrong kind of binding" need opposite fixes.
+    const absent = loadConfig({ STATE_KEY_B64: STATE_KEY } as unknown as AppEnv);
+    expect(absent.ok).toBe(false);
+    if (!absent.ok) expect(absent.error.message).toContain("TICKET_SEED_B64 is not set");
+
+    const empty = loadConfig(envOf({ TICKET_SEED_B64: "   " }));
+    expect(empty.ok).toBe(false);
+    if (!empty.ok) expect(empty.error.message).toContain("set to an empty value");
+
+    // A Secrets Store binding hands back an object with an async `get()`, which
+    // would otherwise read exactly like a value that was never added.
+    const fromStore = loadConfig(envOf({ TICKET_SEED_B64: { get: () => Promise.resolve(SEED) } }));
+    expect(fromStore.ok).toBe(false);
+    if (!fromStore.ok) expect(fromStore.error.message).toContain("Secrets Store");
+  });
+
   it("rejects key material of the wrong length", () => {
     expectInvalid({ TICKET_SEED_B64: "QUJD" }, "bad_secret");
     expectInvalid({ STATE_KEY_B64: "QUJD" }, "bad_secret");

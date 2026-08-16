@@ -23,7 +23,7 @@ import {
 } from "./crypto/keys";
 import { MAX_TICKET_TTL_SECS } from "./crypto/ticket";
 import type { AppEnv } from "./env";
-import { readSecret } from "./env";
+import { describeBinding, readSecret } from "./env";
 
 export const MOCK_PROVIDER_KIND = "mock";
 
@@ -295,7 +295,10 @@ function requireKeyMaterial(
 ): Uint8Array {
   const text = readSecret(env, name);
   if (!text) {
-    throw new ConfigError("missing_secret", `${name} is not set; expected ${expected}`);
+    throw new ConfigError(
+      "missing_secret",
+      `${name} is ${describeBinding(env, name)}. Expected ${expected}`,
+    );
   }
   const decoded = b64StdDecode(text);
   if (!decoded || decoded.length !== length) {
@@ -417,7 +420,7 @@ function readProviders(env: AppEnv, environment: string): readonly ProviderConfi
     if (!clientSecret) {
       throw new ConfigError(
         "missing_provider_secret",
-        `PROVIDERS.${id} is enabled but the secret ${secretBinding} is not set`,
+        `PROVIDERS.${id} is enabled but its secret ${secretBinding} is ${describeBinding(env, secretBinding)}`,
       );
     }
 
