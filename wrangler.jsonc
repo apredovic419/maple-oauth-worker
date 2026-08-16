@@ -9,6 +9,21 @@
   "workers_dev": true,
   "upload_source_maps": true,
 
+  // Configuration set in the dashboard survives a deploy.
+  //
+  // Without this, every `wrangler deploy` — including the one Workers Builds
+  // runs on each push — replaces the whole variable set with the defaults
+  // below, silently wiping an operator's configuration. Secrets are never
+  // touched either way; only `wrangler secret delete` removes those.
+  //
+  // The trade-off is deliberate for a repository meant to be deployed by
+  // others: the defaults here stay generic, and a deployment's own hostnames,
+  // client ids and audience live with the deployment rather than in the
+  // published config. If you would rather have configuration reviewed and
+  // versioned alongside the code, set this to false and put the real values in
+  // `vars` below.
+  "keep_vars": true,
+
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1,
