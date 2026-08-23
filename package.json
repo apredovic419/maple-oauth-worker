@@ -22,7 +22,7 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test && wrangler deploy --dry-run"
   },
   "dependencies": {
-    "hono": "^4.13.2"
+    "hono": "^4.13.3"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.21.3",
